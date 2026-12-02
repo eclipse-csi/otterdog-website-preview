@@ -4790,7 +4790,10 @@ of the configuration (Jsonnet, default template, schemas), and the operators of 
 </span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="w"> </span><span class="k">-</span><span class="w"> </span><span class="gs">**Breaking**</span>: the standard Jsonnet defaults set <span class="sb">`sha_pinning_required`</span> to <span class="sb">`false`</span> in the workflow settings of organizations and repositories ([#945](https://github.com/eclipse-csi/otterdog/issues/945), [<span class="nt">#946</span>](<span class="na">https://github.com/eclipse-csi/otterdog/pull/946</span>)).
 </span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>   An organization or a repository that requires SHA pinning in the GitHub web UI needs <span class="sb">`sha_pinning_required: true`</span> in its configuration, otherwise <span class="sb">`apply`</span> disables it.
 </span></code></pre></div>
-<p>When another pull request adds an entry at the same place first, <code>CHANGELOG.md</code> conflicts: keep both entries.</p>
+<p>A release renames <code>## [Unreleased]</code> to the section of its version. If one is made while your pull request is open,
+update your branch from <code>main</code> and check that your entry is still under <code>## [Unreleased]</code>: git can merge it under the
+released version without any conflict, and the release tooling then refuses the next release until the entry is
+moved. When <code>CHANGELOG.md</code> conflicts with an entry of another pull request, keep both entries.</p>
 <h2 id="commit-and-push-your-changes">Commit and push your changes<a class="headerlink" href="#commit-and-push-your-changes" title="Permanent link">&para;</a></h2>
 <p>Commit your changes, push your branch to GitHub, and create a pull request.</p>
 <p>Please follow the pull request template and fill in as much information as possible. Link to any relevant issues and include a description of your changes.</p>

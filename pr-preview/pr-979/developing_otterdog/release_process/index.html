@@ -4383,22 +4383,29 @@ requests: rename a pull request whose title does not describe its change.</p>
 <p><strong>Open the pull request of the release</strong>: <code>main</code> only changes through pull requests.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>make<span class="w"> </span>release-pr<span class="w"> </span><span class="nv">VERSION</span><span class="o">=</span>X.Y.Z
 </span></code></pre></div>
-<p>The command checks that <code>X.Y.Z</code> is higher than every released version, and that the <code>[Unreleased]</code> section of
-<code>main</code> has entries, all in subsections, and no empty subsection. It commits <code>CHANGELOG.md</code>, signed and signed off,
+<p>The command checks that <code>X.Y.Z</code> is higher than every released version, that no entry was added to the section of
+the last release after its tag, and that the <code>[Unreleased]</code> section of <code>main</code> has entries, all in subsections, and
+no empty subsection. It commits <code>CHANGELOG.md</code>, signed and signed off,
 with that section renamed to <code>## [X.Y.Z] - DD/MM/YYYY</code> (the date of the day) below a new empty
 <code>## [Unreleased]</code>. The commit is made in a temporary worktree of <code>main</code> on GitHub, so your checkout does not
 change. After your confirmation, it pushes the commit to the branch <code>release/vX.Y.Z</code> and opens the pull request
 <code>docs: changelog X.Y.Z</code>.</p>
-<p>Merge it with <strong>Squash and merge</strong> or <strong>Rebase and merge</strong>: the ruleset of <code>main</code> requires a linear history.
-Committers can merge it without waiting for a review.</p>
+<p>Merge it with <strong>Squash and merge</strong>, also when commits were pushed to it to fix an entry: step 4 tags the commit
+that adds the section, so the pull request must land on <code>main</code> as a single commit. Committers can merge it without
+waiting for a review.</p>
 </li>
 <li>
 <p><strong>Tag the release</strong>, once the pull request is merged:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>make<span class="w"> </span>release-tag<span class="w"> </span><span class="nv">VERSION</span><span class="o">=</span>X.Y.Z
 </span></code></pre></div>
 <p>The command finds the commit of <code>main</code> that adds <code>## [X.Y.Z]</code> to <code>CHANGELOG.md</code>, the one of the pull request,
-and checks that it is the first versioned section there. It shows the commit, and after your confirmation pushes
-the signed tag <code>vX.Y.Z</code> on it. The pull requests merged after it are not part of the release.</p>
+and checks that it is the first versioned section there, and that no later commit of <code>main</code> changed that
+section. It shows the commit, and after your confirmation pushes the signed tag <code>vX.Y.Z</code> on it. The pull requests
+merged after it are not part of the release.</p>
+<p>A pull request opened before the release and merged after it can put its entry under <code>## [X.Y.Z]</code>: git applies
+it next to the same lines, which the release moved under the version, without any conflict. <code>make release-tag</code>
+refuses then, and so does the next <code>make release-pr</code> if the tag was pushed first. Move the entry under
+<code>## [Unreleased]</code> with a pull request, then run the command again.</p>
 <p>In the GitHub web interface instead: <strong>Releases</strong> → <strong>Draft a new release</strong>, create the tag <code>vX.Y.Z</code> with the
 commit of the release pull request as target (<code>main</code>, if nothing was merged after it), then <strong>Publish release</strong>.
 The tag is created when the release is published, not while it is a draft, and it is not signed. The title and
