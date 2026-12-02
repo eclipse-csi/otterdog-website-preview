@@ -4346,16 +4346,18 @@
 <h1 id="release-process">Release Process<a class="headerlink" href="#release-process" title="Permanent link">&para;</a></h1>
 <p>Each pull request with a change visible to users adds its own entry to
 <a href="https://github.com/eclipse-csi/otterdog/blob/main/CHANGELOG.md"><code>CHANGELOG.md</code></a>, under <code>## [Unreleased]</code> (see
-<a href="../contribution_workflow/#update-the-changelog">Update the changelog</a>). A release does not collect the changes: it
-gives the <code>[Unreleased]</code> section a version and a date, then tags that commit.</p>
+<a href="../contribution_workflow/#update-the-changelog">Update the changelog</a>). A release does not collect the changes: a
+small pull request gives the <code>[Unreleased]</code> section a version and a date, then its commit on <code>main</code> is tagged.</p>
 <p>The GitHub release shows the section of the version from <code>CHANGELOG.md</code>, followed by the list that GitHub generates
 of every pull request merged since the previous release, with its author, the new contributors, and the dependency
 updates grouped apart (configured in <code>.github/release.yml</code>).</p>
 <p>The version of the package comes from the git tag (<code>poetry-dynamic-versioning</code>): there is no version to change in
 <code>pyproject.toml</code>.</p>
-<p>The release process is performed by committers following these steps. The commands use <code>upstream</code> for the remote of
-<code>eclipse-csi/otterdog</code>, as set up in the <a href="../contribution_workflow/#add-a-git-remote">contribution workflow</a>; if you
-cloned <code>eclipse-csi/otterdog</code> directly, it is <code>origin</code>.</p>
+<p>The release process is performed by committers following these steps. <code>make release-pr</code> and <code>make release-tag</code> run
+<code>release.py</code>, which needs <a href="https://cli.github.com/"><code>gh</code></a> to open the pull request (otherwise it prints the link to
+open it), and signs with your git signing key. They find the remote of <code>eclipse-csi/otterdog</code> among your remotes;
+choose it with <code>REMOTE=&lt;name&gt;</code> if you have several. The git commands of step 1 call it <code>upstream</code>, as set up in the
+<a href="../contribution_workflow/#add-a-git-remote">contribution workflow</a>.</p>
 <ol>
 <li>
 <p><strong>Review the unreleased entries</strong>: update <code>main</code> and the tags, check that the CI of <code>main</code> passes, then compare the
@@ -4365,9 +4367,9 @@ cloned <code>eclipse-csi/otterdog</code> directly, it is <code>origin</code>.</p
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>git<span class="w"> </span>fetch<span class="w"> </span>--tags<span class="w"> </span>upstream
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>git<span class="w"> </span>log<span class="w"> </span>--oneline<span class="w"> </span><span class="k">$(</span>git<span class="w"> </span>describe<span class="w"> </span>--tags<span class="w"> </span>--abbrev<span class="o">=</span><span class="m">0</span><span class="k">)</span>..HEAD
 </span></code></pre></div>
-<p>Every change visible to users has its entry, every breaking change gives its migration path, and no subsection is
-empty. A missing or wrong entry is fixed in the release commit. The generated list shows the titles of the
-merged pull requests: rename a pull request whose title does not describe its change before you tag.</p>
+<p>Every change visible to users has its entry, and every breaking change gives its migration path. Fix a missing
+or wrong entry with a pull request before the release. The generated list shows the titles of the merged pull
+requests: rename a pull request whose title does not describe its change.</p>
 </li>
 <li>
 <p><strong>Choose the version</strong> from the entries, following <a href="https://semver.org/">semantic versioning</a>:</p>
@@ -4378,38 +4380,36 @@ merged pull requests: rename a pull request whose title does not describe its ch
 </ul>
 </li>
 <li>
-<p><strong>Commit the release</strong> on <code>main</code>. The commit only changes <code>CHANGELOG.md</code>:</p>
-<ul>
-<li>rename <code>## [Unreleased]</code> to <code>## [X.Y.Z] - DD/MM/YYYY</code>, with the date of the release;</li>
-<li>add a new, empty <code>## [Unreleased]</code> section above it, for the next pull requests.</li>
-</ul>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>git<span class="w"> </span>commit<span class="w"> </span>-S<span class="w"> </span>-s<span class="w"> </span>-m<span class="w"> </span><span class="s2">"docs: changelog X.Y.Z"</span><span class="w"> </span>CHANGELOG.md
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>git<span class="w"> </span>push<span class="w"> </span>upstream<span class="w"> </span>main
+<p><strong>Open the pull request of the release</strong>: <code>main</code> only changes through pull requests.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>make<span class="w"> </span>release-pr<span class="w"> </span><span class="nv">VERSION</span><span class="o">=</span>X.Y.Z
 </span></code></pre></div>
-<p>The ruleset of <code>main</code> requires a pull request, but committers bypass it, which allows this direct push.</p>
+<p>The command checks that <code>X.Y.Z</code> is higher than every released version, and that the <code>[Unreleased]</code> section of
+<code>main</code> has entries, all in subsections, and no empty subsection. It commits <code>CHANGELOG.md</code>, signed and signed off,
+with that section renamed to <code>## [X.Y.Z] - DD/MM/YYYY</code> (the date of the day) below a new empty
+<code>## [Unreleased]</code>. The commit is made in a temporary worktree of <code>main</code> on GitHub, so your checkout does not
+change. After your confirmation, it pushes the commit to the branch <code>release/vX.Y.Z</code> and opens the pull request
+<code>docs: changelog X.Y.Z</code>.</p>
+<p>Merge it with <strong>Squash and merge</strong> or <strong>Rebase and merge</strong>: the ruleset of <code>main</code> requires a linear history.
+Committers can merge it without waiting for a review.</p>
 </li>
 <li>
-<p><strong>Create the tag <code>vX.Y.Z</code> on the release commit</strong>, in one of two ways:</p>
-<ul>
-<li>
-<p>from the command line, signed (recommended):</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>git<span class="w"> </span>tag<span class="w"> </span>-s<span class="w"> </span>vX.Y.Z<span class="w"> </span>-m<span class="w"> </span><span class="s2">"Release version X.Y.Z"</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>git<span class="w"> </span>push<span class="w"> </span>upstream<span class="w"> </span>vX.Y.Z
+<p><strong>Tag the release</strong>, once the pull request is merged:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>make<span class="w"> </span>release-tag<span class="w"> </span><span class="nv">VERSION</span><span class="o">=</span>X.Y.Z
 </span></code></pre></div>
-</li>
-<li>
-<p>or in the GitHub web interface: <strong>Releases</strong> → <strong>Draft a new release</strong>, create the tag <code>vX.Y.Z</code> with the release
-  commit as target (<code>main</code>, if nothing was merged after it), then <strong>Publish release</strong>. The tag is created when
-  the release is published, not while it is a draft, and it is not signed. The title and the description can
-  stay empty: the <code>Publish</code> workflow replaces them with <code>Otterdog vX.Y.Z</code> and the notes of the version.</p>
-</li>
-</ul>
+<p>The command finds the commit of <code>main</code> that adds <code>## [X.Y.Z]</code> to <code>CHANGELOG.md</code>, the one of the pull request,
+and checks that it is the first versioned section there. It shows the commit, and after your confirmation pushes
+the signed tag <code>vX.Y.Z</code> on it. The pull requests merged after it are not part of the release.</p>
+<p>In the GitHub web interface instead: <strong>Releases</strong> → <strong>Draft a new release</strong>, create the tag <code>vX.Y.Z</code> with the
+commit of the release pull request as target (<code>main</code>, if nothing was merged after it), then <strong>Publish release</strong>.
+The tag is created when the release is published, not while it is a draft, and it is not signed. The title and
+the description can stay empty: the <code>Publish</code> workflow replaces them with <code>Otterdog vX.Y.Z</code> and the notes of the
+version.</p>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
-<p>A tag can be neither moved nor deleted (ruleset <code>tags-protection</code> of the repository): check the commit before
-you create it. The notes of the GitHub release are the first versioned section of <code>CHANGELOG.md</code> in the tagged
-commit, so a tag on an earlier commit publishes the notes of the previous release, and the release can then
-only be fixed by editing its notes by hand.</p>
+<p>A tag can be neither moved nor deleted (ruleset <code>tags-protection</code> of the repository). The notes of the GitHub
+release are the first versioned section of <code>CHANGELOG.md</code> in the tagged commit, so a tag on an earlier commit
+publishes the notes of the previous release, and the release can then only be fixed by editing its notes by
+hand. <code>make release-tag</code> only tags the commit of the release pull request.</p>
 </div>
 </li>
 <li>
